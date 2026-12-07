@@ -12,14 +12,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: unzip -q Blender_Android_32bits_pronto_para_build.zip
-      - run: corepack enable
-      - working-directory: blender_android/react_native_space
+      - name: Descompactar
         run: |
+          ls -la
+          for f in *.zip; do [ -f "$f" ] && unzip -q -o "$f"; done || true
+      - name: Build
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
+        run: |
+          DIR=$(dirname "$(find . -name app.json -path '*react_native_space*' -not -path '*/node_modules/*' | head -1)")
+          cd "$DIR"
+          corepack enable
           yarn install
           npx expo prebuild -p android
           cd android && ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: blender_android/react_native_space/android/app/build/outputs/apk/release/*.apk
+          path: "**/android/app/build/outputs/apk/release/*.apk"
